@@ -25,19 +25,7 @@ contract DecentralisedVoting {
         owner = msg.sender;
     }
 
-    // Takes a JSON array of names and a JSON array of wallets
-    // function addCandidates(string[] memory _names, address payable[] memory _wallets) public {
-    //     require(msg.sender == owner, "Nikal ja laude");
-
-    //     // Loop through the inputs and push them into your storage array
-    //     for (uint256 i = 0; i < _names.length; i++) {
-    //         candidates.push(Candidate({ // idhar typecasting ho rahi hai
-    //             name: _names[i],
-    //             voteCount: 0,
-    //             wallet: _wallets[i]
-    //         }));
-    //     }
-    // }
+    
 
     function landCandidate(string memory _names) public  payable { // the candidate lands in, and then pays 1eth
         require(candidates.length <= 10, "all the candidates have already registered");
@@ -57,6 +45,13 @@ contract DecentralisedVoting {
 
     function casteVote(address  _selectedCandidateByVoter) public payable  {
         require(msg.value == 0.1 ether, "U must pay exact 0.1 eth");
+        bool validVote = false;
+        for(uint i = 0; i < candidates.length; i++){
+            if( _selectedCandidateByVoter == candidates[i].wallet ) {
+                validVote = true;
+            }
+        }
+        require(validVote, "Invalid address");
         require(voters.length != 100, "100 voters have already voted, pls wait for next round");
         for (uint i = 0; i < voters.length; i++) {
             require(voters[i].voterID != msg.sender, "Already voted");
@@ -80,11 +75,13 @@ contract DecentralisedVoting {
         );
 
         if (voters.length == 100) {
+            // check if user has enough gas for our so many loops
             // find the candidate with max voteCount
             // pay 20% of total amount we have collected from voters+candiates to winning candidate
             // pay 10% of total amount to owner
             // pay the rest all to voters of winning candidates EQUALLY
 
+            require(gasleft() >= 300000, "Bhai gas limit badha kar aa, varna transaction fat jayegi!");
             address winner;
             uint maxVoteCount = 0;
             for(uint i =0; i<candidates.length; i++){
@@ -111,10 +108,15 @@ contract DecentralisedVoting {
             require(success, "Owner payment failed");
             total = address(this).balance;
             
-            for (uint i = 0; i < winningVoters.length; i++){
-                ( success, ) = payable(winningVoters[i].voterID).call{value: total/winningVoters.length}("");
-                require(success, "Payment of a user failed");
+            if (winningVoters.length > 0) {
+                for (uint i = 0; i < winningVoters.length; i++){
+                    ( success, ) = payable(winningVoters[i].voterID).call{value: total/winningVoters.length}("");
+                    require(success, "Payment of a user failed");
 
+                }
+                if(address(this).balance != 0){
+                    (success, ) = payable(owner).call{value: address(this).balance}("");
+                }
             }
         }
 
