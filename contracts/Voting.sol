@@ -44,7 +44,7 @@ contract DecentralisedVoting {
         require(msg.value == 1 ether, "Nikal le bhikmange leader");
         for (uint i = 0; i < candidates.length; i++) 
         {
-            require(candidates[i].wallet != msg.sender);
+            require(candidates[i].wallet != msg.sender, "Kitni bar ayega bhai, ja mera baccha, jakr soja!");
         }
         candidates.push(Candidate({
             name: _names,
@@ -106,15 +106,16 @@ contract DecentralisedVoting {
             uint256 total = address(this).balance;
             bool success;
             ( success, ) = payable(winner).call{value: total*20/100}("");
+            require(success, "Winner payment failed");
             ( success, ) = payable(owner).call{value: total*10/100}("");
-
+            require(success, "Owner payment failed");
             total = address(this).balance;
             
             for (uint i = 0; i < winningVoters.length; i++){
                 ( success, ) = payable(winningVoters[i].voterID).call{value: total/winningVoters.length}("");
+                require(success, "Payment of a user failed");
 
             }
-            require(success, "Payments failed");
         }
 
     }
